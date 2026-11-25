@@ -9,6 +9,7 @@ https://github.com/curiousdannii/remglk-rs
 
 */
 
+mod autosave;
 mod blorb;
 mod common;
 mod dispatch;
