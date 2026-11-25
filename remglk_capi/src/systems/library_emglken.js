@@ -127,6 +127,42 @@ const EMGLKEN_JS = {
         }
     },
 
+    emglken_quengle_overlay(op, id, left, top, right, bottom) {
+        if (Dialog.quengle_overlay) {
+            Dialog.quengle_overlay(op, id, left, top, right, bottom)
+        }
+    },
+
+    emglken_quengle_video_data(id, buf_ptr, buf_len) {
+        if (Dialog.quengle_video_data) {
+            Dialog.quengle_video_data(id, HEAPU8.slice(buf_ptr, buf_ptr + buf_len))
+        }
+    },
+
+    emglken_quengle_video_busy() {
+        return Dialog.quengle_video_busy && Dialog.quengle_video_busy() ? 1 : 0
+    },
+
+    emglken_quengle_overlay_text(args_ptr, text_ptr, text_len) {
+        if (Dialog.quengle_overlay_text) {
+            Dialog.quengle_overlay_text(Array.from(HEAPU32.subarray(args_ptr >> 2, (args_ptr >> 2) + 11)), HEAPU8.slice(text_ptr, text_ptr + text_len))
+        }
+    },
+
+    emglken_quengle_resource__async: true,
+    emglken_quengle_resource(file_ptr, file_len, name_ptr, name_len, buffer) {
+        return Asyncify.handleAsync(async () => {
+            const data = Dialog.quengle_resource
+                ? await Dialog.quengle_resource(UTF8ToString(file_ptr, file_len), UTF8ToString(name_ptr, name_len))
+                : null
+            if (data) {
+                writeBuffer(buffer, data)
+                return true
+            }
+            return false
+        })
+    },
+
     emglken_get_dirs(buffer) {
         const dirs = Dialog.get_dirs()
         writeBufferJSON(buffer, dirs)

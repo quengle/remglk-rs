@@ -45,6 +45,57 @@ extern "C" {
     fn emglken_set_storyfile_dir(path_ptr: *const u8, path_len: usize, buffer: *mut EmglkenBuffer);
     fn emglken_quengle_image(id: u32, buf_ptr: *const u8, buf_len: usize);
     fn emglken_quengle_sound(id: u32, buf_ptr: *const u8, buf_len: usize);
+    fn emglken_quengle_overlay(op: u32, id: u32, left: u32, top: u32, right: u32, bottom: u32);
+    fn emglken_quengle_video_data(id: u32, buf_ptr: *const u8, buf_len: usize);
+    fn emglken_quengle_video_busy() -> u32;
+    fn emglken_quengle_overlay_text(args: *const u32, text_ptr: *const u8, text_len: usize);
+    fn emglken_quengle_resource(file_ptr: *const u8, file_len: usize, name_ptr: *const u8, name_len: usize, buffer: *mut EmglkenBuffer) -> bool;
+}
+
+/** quengle: one resource out of a hugo resourcefile, read in place by the display (Dialog.quengle_resource).
+    returns a malloc'd buffer the caller frees, or null */
+#[no_mangle]
+pub extern "C" fn quengle_resource_read(file: *const std::ffi::c_char, name: *const std::ffi::c_char, len: *mut u32) -> *mut u8 {
+    let file = unsafe {std::ffi::CStr::from_ptr(file)}.to_bytes();
+    let name = unsafe {std::ffi::CStr::from_ptr(name)}.to_bytes();
+    let mut buf: MaybeUninit<EmglkenBuffer> = MaybeUninit::uninit();
+    if unsafe {emglken_quengle_resource(file.as_ptr(), file.len(), name.as_ptr(), name.len(), buf.as_mut_ptr())} {
+        let buf = unsafe {buf.assume_init()};
+        unsafe {*len = buf.len as u32};
+        buf.ptr
+    }
+    else {
+        std::ptr::null_mut()
+    }
+}
+
+/** quengle: text hugo prints into a floating window (glk has none), for the display to draw. window rect
+    (0-10000), its size in cells, then the run's column, row, colours and font */
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn quengle_overlay_text(left: u32, top: u32, right: u32, bottom: u32, cols: u32, rows: u32,
+        col: u32, row: u32, fg: u32, bg: u32, font: u32, text: *const u8, len: u32) {
+    let args = [left, top, right, bottom, cols, rows, col, row, fg, bg, font];
+    unsafe {emglken_quengle_overlay_text(args.as_ptr(), text, len as usize)};
+}
+
+/** quengle: a hugo video clip's bytes, for the display (Dialog.quengle_video_data) */
+#[no_mangle]
+pub extern "C" fn quengle_video_data(id: u32, buf: *const u8, len: u32) {
+    unsafe {emglken_quengle_video_data(id, buf, len as usize)};
+}
+
+/** quengle: 1 while the display is still playing a video (hugo waits for non-background clips) */
+#[no_mangle]
+pub extern "C" fn quengle_video_busy() -> u32 {
+    unsafe {emglken_quengle_video_busy()}
+}
+
+/** quengle: hugo's pictures in arbitrary windows, laid over the game by the display (see quengle-heglk.c).
+    straight through to Dialog.quengle_overlay */
+#[no_mangle]
+pub extern "C" fn quengle_overlay(op: u32, id: u32, left: u32, top: u32, right: u32, bottom: u32) {
+    unsafe {emglken_quengle_overlay(op, id, left, top, right, bottom)};
 }
 
 /** quengle: a sound from outside any blorb (hugo), like quengle_add_image. returns its sound number */
