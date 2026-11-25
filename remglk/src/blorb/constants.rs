@@ -38,6 +38,7 @@ pub const giblorb_ID_MP3_: FourCC = FourCC(*b"MP3 ");
 pub const giblorb_ID_OGGV: FourCC = FourCC(*b"OGGV");
 pub const giblorb_ID_Pict: FourCC = FourCC(*b"Pict");
 pub const giblorb_ID_PNG_: FourCC = FourCC(*b"PNG ");
+pub const giblorb_ID_Rect: FourCC = FourCC(*b"Rect");
 pub const giblorb_ID_RDes: FourCC = FourCC(*b"RDes");
 pub const giblorb_ID_RIdx: FourCC = FourCC(*b"RIdx");
 pub const giblorb_ID_Snd_: FourCC = FourCC(*b"Snd ");

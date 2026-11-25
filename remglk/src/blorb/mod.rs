@@ -181,6 +181,16 @@ impl BlorbMap {
                         chunk.width = meta.width;
                     }
                 },
+                // Infocom's v6 blorbs place things with 'Rect' pictures: no image, just a width and height that the
+                // game reads back as a position (Zork Zero's compass is drawn at COMPASS-PIC-LOC's size + 1).
+                // Unsized, every such position is 0,0
+                giblorb_ID_Rect => {
+                    let data = getbuf(&mut str, chunk.offset, chunk.length);
+                    if data.len() >= 8 {
+                        chunk.width = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
+                        chunk.height = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
+                    }
+                },
                 _ => {},
             };
             chunks.push(chunk);
