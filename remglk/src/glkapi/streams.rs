@@ -325,6 +325,18 @@ impl StreamOperations for FileStream {
     }
 }
 
+// quengle: glk library autosave (see autosave.rs)
+impl GlkStream {
+    /** For streams backed by a file: (path, writable, binary). Read-only file streams are array-backed */
+    pub fn autosave_file(&self) -> Option<(String, bool, bool)> {
+        match self {
+            GlkStream::FileStream(str) => Some((str.path.clone(), true, str.binary)),
+            GlkStream::ArrayBacked(str) => str.path.as_ref().map(|path| (path.to_string_lossy().into_owned(), false, true)),
+            _ => None,
+        }
+    }
+}
+
 /** A NullStream is only used for a memory stream with no buffer */
 #[derive(Default)]
 pub struct NullStream {

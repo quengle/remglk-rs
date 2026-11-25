@@ -10,6 +10,7 @@ https://github.com/curiousdannii/remglk-rs
 */
 
 mod arrays;
+mod autosave;
 mod common;
 pub mod constants;
 mod filerefs;
@@ -34,6 +35,7 @@ use jiff::{Timestamp, ToSpan, tz::TimeZone};
 
 use super::*;
 pub use arrays::*;
+pub use autosave::LibraryState;
 use blorb::*;
 use blorb::constants::*;
 pub use common::*;

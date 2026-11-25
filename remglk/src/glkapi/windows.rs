@@ -418,6 +418,31 @@ impl GridWindow {
     }
 }
 
+// quengle: glk library autosave (see autosave.rs)
+impl GridWindow {
+    /** Each cell's text and style, plus the cursor */
+    pub fn autosave_export(&self) -> (Vec<Vec<(String, u32)>>, usize, usize) {
+        let lines = self.lines.iter().map(|line| {
+            line.content.iter().map(|cell| (cell.text.clone(), cell.style)).collect()
+        }).collect();
+        (lines, self.x, self.y)
+    }
+
+    /** Put saved cells back, clipped to the current size; marks every line for resending */
+    pub fn autosave_import(&mut self, lines: &[Vec<(String, u32)>], x: usize, y: usize) {
+        for (line, saved) in self.lines.iter_mut().zip(lines) {
+            for (cell, (text, style)) in line.content.iter_mut().zip(saved) {
+                let mut run = TextRun::new(text);
+                run.style = *style;
+                *cell = run;
+            }
+            line.changed = true;
+        }
+        self.x = x;
+        self.y = y;
+    }
+}
+
 impl WindowOperations for GridWindow {
     fn clear(&mut self) -> Option<u32> {
         let height = self.height;
