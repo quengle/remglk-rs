@@ -501,7 +501,9 @@ where S: Default + GlkSystem {
         if let Some(map) = &self.blorb {
             if let Some(format) = map.get_sound_format(snd) {
                 // For now only support AIFF, MP3, and Ogg/Vorbis
-                if format == giblorb_ID_AIFF || format == giblorb_ID_MP3_ || format == giblorb_ID_OGGV {
+                // quengle: plus wav and tracker modules (hugo; the display plays those, not midi)
+                if format == giblorb_ID_AIFF || format == giblorb_ID_MP3_ || format == giblorb_ID_OGGV
+                    || format == giblorb_ID_WAVE || format == giblorb_ID_MOD_ {
                     schannel.ops.push(SoundChannelOperation::Play(PlayOperation {
                         notify: if notify != 0 {Some(notify)} else {None},
                         repeats: if repeats != 1 {Some(repeats)} else {None},
