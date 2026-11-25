@@ -239,6 +239,44 @@ impl BlorbMap {
         }
     }
 
+    /** A picture the game hands over at run time (hugo keeps them in its own resource files, not a blorb).
+        only the size is kept here; the bytes go to the display (emglken: Dialog.quengle_image) */
+    pub fn add_image(&mut self, data: &[u8]) -> Option<u32> {
+        let meta = imgsize::read_bytes(data).ok()?;
+        let chunktype = if data.starts_with(&[0x89, b'P', b'N', b'G']) {giblorb_ID_PNG_} else {giblorb_ID_JPEG};
+        let number = self.resources.iter().filter(|r| r.usage == giblorb_ID_Pict).map(|r| r.number + 1).max().unwrap_or(1);
+        self.chunks.push(BlorbChunk {
+            height: meta.height,
+            width: meta.width,
+            ..BlorbChunk::new(chunktype, 0, 0)
+        });
+        self.resources.push(ResourceIndex {
+            chunknum: self.chunks.len() - 1,
+            number,
+            usage: giblorb_ID_Pict,
+        });
+        Some(number)
+    }
+
+    /** A sound handed over at run time, like add_image. its format is sniffed; anything not wav, aiff, mp3, ogg or
+        midi is taken for a tracker module (hugo music is mod/s3m/xm). returns its sound number */
+    pub fn add_sound(&mut self, data: &[u8]) -> u32 {
+        let chunktype = if data.len() >= 12 && &data[8..12] == b"WAVE" {giblorb_ID_WAVE}
+            else if data.starts_with(b"FORM") {giblorb_ID_AIFF}
+            else if data.starts_with(b"OggS") {giblorb_ID_OGGV}
+            else if data.starts_with(b"MThd") {giblorb_ID_MIDI}
+            else if data.starts_with(b"ID3") || (data.len() >= 2 && data[0] == 0xFF && data[1] & 0xE0 == 0xE0) {giblorb_ID_MP3_}
+            else {giblorb_ID_MOD_};
+        let number = self.resources.iter().filter(|r| r.usage == giblorb_ID_Snd_).map(|r| r.number + 1).max().unwrap_or(1);
+        self.chunks.push(BlorbChunk::new(chunktype, 0, 0));
+        self.resources.push(ResourceIndex {
+            chunknum: self.chunks.len() - 1,
+            number,
+            usage: giblorb_ID_Snd_,
+        });
+        number
+    }
+
     pub fn count_resources(&self, usage: FourCC) -> BlorbResult<(u32, u32, u32)> {
         let mut count: u32 = 0;
         let mut min: u32 = u32::MAX;

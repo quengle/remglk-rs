@@ -114,6 +114,19 @@ const EMGLKEN_JS = {
         emglken_files[path] = data
     },
 
+    // quengle: see quengle_add_image. copied, the heap view is reused
+    emglken_quengle_image(id, buf_ptr, buf_len) {
+        if (Dialog.quengle_image) {
+            Dialog.quengle_image(id, HEAPU8.slice(buf_ptr, buf_ptr + buf_len))
+        }
+    },
+
+    emglken_quengle_sound(id, buf_ptr, buf_len) {
+        if (Dialog.quengle_sound) {
+            Dialog.quengle_sound(id, HEAPU8.slice(buf_ptr, buf_ptr + buf_len))
+        }
+    },
+
     emglken_get_dirs(buffer) {
         const dirs = Dialog.get_dirs()
         writeBufferJSON(buffer, dirs)

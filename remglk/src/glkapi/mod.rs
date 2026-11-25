@@ -1191,6 +1191,16 @@ where S: Default + GlkSystem {
         }
     }
 
+    /** See BlorbMap::add_image. a game without a blorb gets an empty map to hold them */
+    pub fn quengle_add_image(&mut self, data: &[u8]) -> Option<u32> {
+        self.blorb.get_or_insert_with(|| BlorbMap::new_from_resource_map(Vec::new())).add_image(data)
+    }
+
+    /** See BlorbMap::add_sound */
+    pub fn quengle_add_sound(&mut self, data: &[u8]) -> u32 {
+        self.blorb.get_or_insert_with(|| BlorbMap::new_from_resource_map(Vec::new())).add_sound(data)
+    }
+
     pub fn giblorb_unload_chunk(map: &mut BlorbMap, chunknum: u32) -> BlorbResult<()> {
         map.unload_chunk(chunknum as usize)
     }

@@ -43,6 +43,31 @@ extern "C" {
     fn emglken_get_local_tz() -> i32;
     fn emglken_send_glkote_update(update_ptr: *const u8, update_len: usize);
     fn emglken_set_storyfile_dir(path_ptr: *const u8, path_len: usize, buffer: *mut EmglkenBuffer);
+    fn emglken_quengle_image(id: u32, buf_ptr: *const u8, buf_len: usize);
+    fn emglken_quengle_sound(id: u32, buf_ptr: *const u8, buf_len: usize);
+}
+
+/** quengle: a sound from outside any blorb (hugo), like quengle_add_image. returns its sound number */
+#[no_mangle]
+pub extern "C" fn quengle_add_sound(buf: *const u8, len: u32) -> u32 {
+    let data = unsafe {slice::from_raw_parts(buf, len as usize)};
+    let id = GLKAPI.lock().unwrap().quengle_add_sound(data);
+    unsafe {emglken_quengle_sound(id, buf, len as usize)};
+    id
+}
+
+/** quengle: a picture from outside any blorb (hugo's resource files). returns its image number, 0 if it isn't a
+    png/jpeg. the display gets the bytes under that number */
+#[no_mangle]
+pub extern "C" fn quengle_add_image(buf: *const u8, len: u32) -> u32 {
+    let data = unsafe {slice::from_raw_parts(buf, len as usize)};
+    match GLKAPI.lock().unwrap().quengle_add_image(data) {
+        Some(id) => {
+            unsafe {emglken_quengle_image(id, buf, len as usize)};
+            id
+        },
+        None => 0,
+    }
 }
 
 pub type GlkApi = glkapi::GlkApi<EmglkenSystem>;
