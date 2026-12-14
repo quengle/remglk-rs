@@ -1196,6 +1196,46 @@ where S: Default + GlkSystem {
         self.blorb.get_or_insert_with(|| BlorbMap::new_from_resource_map(Vec::new())).add_image(data)
     }
 
+    /** quengle: a window's box in pixels (left, top, width, height), as laid out from the display's metrics */
+    pub fn quengle_window_box(win: &GlkWindow) -> (f64, f64, f64, f64) {
+        (win.wbox.left, win.wbox.top, win.wbox.right - win.wbox.left, win.wbox.bottom - win.wbox.top)
+    }
+
+    /** quengle: a buffer window style's justification, as hinted: the page applies it (themeStyles in emglken.js),
+        so a layer that checks (tads' <CENTER>) centers by style, not with spaces */
+    pub fn quengle_style_justification(&self, win: &GlkWindow, style: u32) -> Option<u32> {
+        if win.wintype != WindowType::Buffer {
+            return None;
+        }
+        let selector = style_selector(style, stylehint_Justification);
+        match self.stylehints_buffer.get(&selector)?.get("text-align")? {
+            CSSValue::String(val) => match val.as_str() {
+                "left" => Some(stylehint_just_LeftFlush),
+                "justify" => Some(stylehint_just_LeftRight),
+                "center" => Some(stylehint_just_Centered),
+                "right" => Some(stylehint_just_RightFlush),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /** quengle: the display's metrics, for pixel layouts (tads banners) */
+    pub fn quengle_metrics(&self) -> &NormalisedMetrics {
+        &self.metrics
+    }
+
+    /** quengle: the lines a text buffer's text takes since its last clear, at its width (see BufferWindow) */
+    pub fn quengle_window_lines(&self, win: &GlkWindow) -> u32 {
+        match &win.data {
+            WindowData::Buffer(data) => {
+                let cols = ((win.wbox.right - win.wbox.left - self.metrics.buffermarginx) / self.metrics.buffercharwidth).floor();
+                data.quengle_lines(cols)
+            },
+            _ => 0,
+        }
+    }
+
     /** See BlorbMap::add_sound */
     pub fn quengle_add_sound(&mut self, data: &[u8]) -> u32 {
         self.blorb.get_or_insert_with(|| BlorbMap::new_from_resource_map(Vec::new())).add_sound(data)

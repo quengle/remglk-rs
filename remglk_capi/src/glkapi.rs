@@ -590,7 +590,15 @@ pub extern "C" fn glk_style_distinguish(_win: WindowPtr, _style1: u32, _style2: 
 }
 
 #[no_mangle]
-pub extern "C" fn glk_style_measure(_win: WindowPtr, _style: u32, _hint: u32, result_ptr: *mut u32) -> u32 {
+pub extern "C" fn glk_style_measure(win: WindowPtr, style: u32, hint: u32, result_ptr: *mut u32) -> u32 {
+    // quengle: justification only (see GlkApi::quengle_style_justification)
+    if hint == stylehint_Justification && !win.is_null() {
+        let glkapi = GLKAPI.lock().unwrap();
+        if let Some(val) = glkapi.quengle_style_justification(&lock!(from_ptr(win, "glk_style_measure")), style) {
+            write_ptr(result_ptr, val);
+            return 1;
+        }
+    }
     write_ptr(result_ptr, 0);
     0
 }
@@ -688,6 +696,44 @@ pub extern "C" fn glk_window_get_size(win: WindowPtr, width_ptr: *mut u32, heigh
     let (height, width) = GLKAPI.lock().unwrap().glk_window_get_size(&lock!(from_ptr(win, "glk_window_get_size")));
     write_ptr(height_ptr, height as u32);
     write_ptr(width_ptr, width as u32);
+}
+
+/** quengle: a window's box in pixels */
+#[no_mangle]
+pub extern "C" fn quengle_window_get_box(win: WindowPtr, left_ptr: *mut f64, top_ptr: *mut f64, width_ptr: *mut f64, height_ptr: *mut f64) {
+    let (left, top, width, height) = GlkApi::quengle_window_box(&lock!(from_ptr(win, "quengle_window_get_box")));
+    write_ptr(left_ptr, left);
+    write_ptr(top_ptr, top);
+    write_ptr(width_ptr, width);
+    write_ptr(height_ptr, height);
+}
+
+/** quengle: the display's character cells and margins, in pixels: buffer cell w/h, buffer margin x/y (both
+    sides together), grid cell w/h, grid margin x/y */
+#[no_mangle]
+pub extern "C" fn quengle_get_metrics(out: *mut f64) {
+    let glkapi = GLKAPI.lock().unwrap();
+    let m = glkapi.quengle_metrics();
+    let vals = [m.buffercharwidth, m.buffercharheight, m.buffermarginx, m.buffermarginy,
+        m.gridcharwidth, m.gridcharheight, m.gridmarginx, m.gridmarginy];
+    if !out.is_null() {
+        for (i, v) in vals.iter().enumerate() {
+            unsafe {*out.add(i) = *v;}
+        }
+    }
+}
+
+/** quengle: the window's id on the page (glkote's), for what the layer tells the page about it directly */
+#[no_mangle]
+pub extern "C" fn quengle_window_get_id(win: WindowPtr) -> u32 {
+    lock!(from_ptr(win, "quengle_window_get_id")).id
+}
+
+/** quengle: the lines a text buffer's text takes (see BufferWindow::quengle_lines) */
+#[no_mangle]
+pub extern "C" fn quengle_window_get_lines(win: WindowPtr) -> u32 {
+    let glkapi = GLKAPI.lock().unwrap();
+    glkapi.quengle_window_lines(&lock!(from_ptr(win, "quengle_window_get_lines")))
 }
 
 #[no_mangle]

@@ -169,7 +169,13 @@ pub struct BufferWindow {
     pub line_input_buffer: Option<GlkOwnedBuffer>,
     sent_stylehints: bool,
     stylehints: WindowStyles,
+    /** quengle: characters in each paragraph since the last clear (the last one still open), for
+        quengle_window_get_lines: content is handed over at each update, this stays */
+    quengle_pars: Vec<u32>,
 }
+
+/** quengle: paragraphs kept for the line count; past this, the oldest go (banners are a few lines) */
+const QUENGLE_MAX_PARS: usize = 2000;
 
 impl BufferWindow {
     pub fn new(stylehints: &WindowStyles) -> Self {
@@ -178,6 +184,7 @@ impl BufferWindow {
             content: vec![BufferWindowParagraphUpdate::new(TextRun::default())],
             echo_line_input: true,
             stylehints: stylehints.clone(),
+            quengle_pars: vec![0],
             ..Default::default()
         }
     }
@@ -206,6 +213,24 @@ impl BufferWindow {
         let content = &mut self.content.last_mut().unwrap();
         let last_par = &mut content.content;
         last_par.insert(last_par.len() - 1, LineData::Image(Box::new(image)));
+        // a line of pictures counts one
+        if let Some(last) = self.quengle_pars.last_mut() {
+            if *last == 0 {
+                *last = 1;
+            }
+        }
+    }
+
+    /** quengle: the lines the text takes since the last clear, wrapped at this many characters. an estimate (a
+        proportional font, the display wraps by words), as gargoyle's garglk_tads_os_banner_size gives tads */
+    pub fn quengle_lines(&self, cols: f64) -> u32 {
+        let cols = cols.max(1.0);
+        let mut pars = &self.quengle_pars[..];
+        // a newline waits for more: the empty paragraph after it isn't shown yet
+        if pars.len() > 1 && *pars.last().unwrap() == 0 {
+            pars = &pars[..pars.len() - 1];
+        }
+        pars.iter().map(|&n| if n == 0 {1} else {(n as f64 / cols).ceil() as u32}).sum()
     }
 
     /** Return the last textrun, which must exist, and actually be a textrun not an image */
@@ -227,6 +252,7 @@ impl WindowOperations for BufferWindow {
         self.cleared_bg = self.last_bg;
         self.cleared_fg = self.last_fg;
         self.clear_content(None);
+        self.quengle_pars = vec![0];
         self.cleared_bg
     }
 
@@ -239,8 +265,16 @@ impl WindowOperations for BufferWindow {
             if i > 0 {
                 let textrun = self.last_textrun().clone("");
                 self.content.push(BufferWindowParagraphUpdate::new(textrun));
+                self.quengle_pars.push(0);
             }
             self.last_textrun().text.push_str(line);
+            if let Some(last) = self.quengle_pars.last_mut() {
+                *last += line.chars().count() as u32;
+            }
+        }
+        if self.quengle_pars.len() > QUENGLE_MAX_PARS {
+            let extra = self.quengle_pars.len() - QUENGLE_MAX_PARS;
+            self.quengle_pars.drain(..extra);
         }
         if style.is_some() {
             self.set_style(old_style);
