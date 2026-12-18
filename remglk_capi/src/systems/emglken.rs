@@ -70,7 +70,7 @@ pub extern "C" fn quengle_resource_read(file: *const std::ffi::c_char, name: *co
 }
 
 /** quengle: text hugo prints into a floating window (glk has none), for the display to draw. window rect
-    (0-10000), its size in cells, then the run's column, row, colours and font */
+    (0-10000), its size in cells, then the run's column, row, colors and font */
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn quengle_overlay_text(left: u32, top: u32, right: u32, bottom: u32, cols: u32, rows: u32,
